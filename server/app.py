@@ -1,3 +1,6 @@
+import os
+
+from dotenv import load_dotenv
 from flask import Flask, request, session, jsonify
 from flask_migrate import Migrate
 from flask_restful import Api, Resource
@@ -8,12 +11,19 @@ from config import db, bcrypt
 from models import User, Expense
 from schemas import UserSchema, ExpenseSchema
 
+# Load environment variables from .env
+load_dotenv()
 
 app = Flask(__name__)
 
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///expense_tracker.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["SECRET_KEY"] = "felix3@moringa-secret-key"
+
+# Load the secret key from the environment
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY is missing. Add it to server/.env.")
 
 db.init_app(app)
 bcrypt.init_app(app)

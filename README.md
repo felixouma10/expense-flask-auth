@@ -115,7 +115,7 @@ GET /expenses?page=1&per_page=10
 The seed script creates a development account:
 
 - Username: `felix_user`
-- Password: `felix@moringa.com`
+- Password: `FelixPass123`
 
 Use this account for local development after running the seed script.
 

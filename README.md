@@ -1,24 +1,22 @@
 # Expense Tracker API
 
-## Description
-
-A Flask REST API productivity tool that allows users to manage personal expenses.
-
-The application uses session-based authentication to protect user accounts and expense resources. Each user can only access and manage their own expenses.
+A Flask REST API for managing personal expenses with secure user authentication, session management, and user-specific expense records.
 
 ## Features
 
-- User registration and login
-- Password hashing using Flask-Bcrypt
-- Session-based authentication and logout
-- Current user endpoint
-- Create, retrieve, update, and delete expenses
-- Expense listing with pagination
-- User-specific expense ownership
-- Database migrations
-- Seed data for development
+- User registration and login.
+- Secure password hashing using Flask-Bcrypt.
+- Session-based authentication and logout.
+- Retrieve the currently authenticated user.
+- Protected API endpoints.
+- Create, retrieve, update, and delete expenses.
+- User-specific expense ownership and access control.
+- Expense pagination.
+- Input validation using Marshmallow.
+- Database migrations using Flask-Migrate.
+- Sample development data using a seed script.
 
-## Technologies
+## Technologies Used
 
 - Python 3.8
 - Flask
@@ -28,23 +26,44 @@ The application uses session-based authentication to protect user accounts and e
 - Flask-Bcrypt
 - Marshmallow
 - SQLite
+- Pipenv
+- python-dotenv
 
-## Installation
+## Project Structure
 
-Clone the repository:
+```text
+expense-flask-auth/
+├── server/
+│   ├── migrations/
+│   ├── app.py
+│   ├── config.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── seed.py
+│   └── .env
+├── Pipfile
+├── Pipfile.lock
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## Installation and Setup
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/felixouma10/expense-flask-auth.git
 cd expense-flask-auth
 ```
 
-Install dependencies:
+### 2. Install dependencies
 
 ```bash
 pipenv install --dev
 ```
 
-## Database Setup
+### 3. Configure environment variables
 
 Navigate into the server directory:
 
@@ -52,21 +71,35 @@ Navigate into the server directory:
 cd server
 ```
 
-Apply database migrations:
+Generate a secure Flask secret key and save it locally:
+
+```bash
+pipenv run python -c "import secrets; from pathlib import Path; Path('.env').write_text('SECRET_KEY=' + secrets.token_hex(32) + '\n')"
+```
+
+The `.env` file stores the application's secret key. It is excluded from Git using `.gitignore` and must never be committed or shared.
+
+The application uses `python-dotenv` to load the environment variable. It will not start if `SECRET_KEY` is missing.
+
+### 4. Set up the database
+
+Apply the existing database migrations:
 
 ```bash
 pipenv run flask --app app db upgrade
 ```
 
-Populate the database with starter data:
+### 5. Seed the database
+
+Populate the database with sample user and expense records:
 
 ```bash
 pipenv run python seed.py
 ```
 
-## Running the Application
+The seed script can be run repeatedly without creating duplicate sample records.
 
-From the `server` directory, run:
+### 6. Run the application
 
 ```bash
 pipenv run python app.py
@@ -74,35 +107,79 @@ pipenv run python app.py
 
 The API runs at:
 
-http://127.0.0.1:5555
+`http://127.0.0.1:5555`
 
-## Authentication Routes
+## API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/signup` | Register a user |
-| POST | `/login` | Log in |
-| DELETE | `/logout` | Log out |
-| GET | `/me` | Get the current user |
-
-## Expense Routes
+### Authentication
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/expenses` | List expenses with pagination |
+| GET | `/` | API home |
+| GET | `/home` | API home |
+| POST | `/signup` | Register a new user |
+| POST | `/login` | Authenticate a user |
+| DELETE | `/logout` | Log out and clear session |
+| GET | `/me` | Retrieve current user |
+
+### Expenses
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/expenses` | Retrieve expenses |
 | POST | `/expenses` | Create an expense |
-| GET | `/expenses/<id>` | Retrieve an expense |
-| PATCH | `/expenses/<id>` | Update an expense |
-| DELETE | `/expenses/<id>` | Delete an expense |
+| GET | `/expenses/<expense_id>` | Retrieve one expense |
+| PATCH | `/expenses/<expense_id>` | Update an expense |
+| DELETE | `/expenses/<expense_id>` | Delete an expense |
 
-All expense routes require authentication. Users can only access and manage their own expenses.
+All expense endpoints require authentication. Users can only access and manage their own expenses.
+
+## Example Requests
+
+### Register a user
+
+**POST** `/signup`
+
+```json
+{
+  "username": "ben",
+  "email": "ben@moringa.com",
+  "password": "SolosecurePass123"
+}
+```
+
+### Login
+
+**POST** `/login`
+
+```json
+{
+  "username": "victor",
+  "password": "MaestrosecurePass123"
+}
+```
+
+Successful login creates a session cookie that must be included in subsequent protected requests.
+
+### Create an expense
+
+**POST** `/expenses`
+
+```json
+{
+  "title": "Office Supplies",
+  "description": "Stationery and office materials",
+  "amount": "1200.00",
+  "category": "Office",
+  "expense_date": "2026-12-14"
+}
+```
+
+The authenticated user's ID is assigned automatically.
 
 ## Pagination
 
-The expense listing endpoint accepts:
-
-- `page`: Page number (default: 1)
-- `per_page`: Number of expenses per page (default: 10, maximum: 100)
+The expense listing endpoint supports pagination through query parameters.
 
 Example:
 
@@ -110,15 +187,36 @@ Example:
 GET /expenses?page=1&per_page=10
 ```
 
+- `page`: Page number (default: 1).
+- `per_page`: Number of records per page (default: 10, maximum: 100).
+
+The response includes expense records and pagination metadata.
+
 ## Sample Seed Account
 
-The seed script creates a development account:
+The seed script creates the following development account:
 
-- Username: `felix_user`
-- Password: `FelixPass123`
+| Field | Value |
+|---|---|
+| Username | `felix_user` |
+| Email | `felix@moringa.com` |
+| Password | `FelixPass123` |
 
-Use this account for local development after running the seed script.
+These credentials are for development and testing only.
+
+## Security
+
+- Passwords are hashed using Flask-Bcrypt.
+- Passwords are never returned in API responses.
+- Flask sessions maintain authenticated user state.
+- Protected routes reject unauthenticated requests.
+- Expense queries enforce user ownership.
+- The Flask secret key is loaded from `.env`.
+- Missing secret-key configuration prevents application startup.
+- Environment files are excluded from Git.
 
 ## Author
 
-Felix Ouma
+**Felix Ouma**
+
+GitHub Repository: https://github.com/felixouma10/expense-flask-auth

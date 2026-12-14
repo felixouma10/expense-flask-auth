@@ -18,3 +18,7 @@ venv/
 
 # IDE
 .vscode/
+
+# Session testing files
+cookies.txt
+sam-cookies.txt

@@ -26,3 +26,4 @@ typing-extensions==4.13.2; python_version >= '3.8'
 tzdata==2026.6; python_version >= '2'
 werkzeug==2.2.2; python_version >= '3.7'
 zipp==3.20.2; python_version >= '3.8'
+python-dotenv==1.0.1

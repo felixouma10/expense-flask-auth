@@ -39,8 +39,8 @@ expense-flask-auth/
 │   ├── config.py
 │   ├── models.py
 │   ├── schemas.py
-│   ├── seed.py
-│   └── .env
+│   └── seed.py
+│
 ├── Pipfile
 ├── Pipfile.lock
 ├── requirements.txt
@@ -97,7 +97,7 @@ Populate the database with sample user and expense records:
 pipenv run python seed.py
 ```
 
-The seed script can be run repeatedly without creating duplicate sample records.
+The seed script checks whether the sample user exists before creating it. It creates the three sample expenses only if that user does not already have any expenses.
 
 ### 6. Run the application
 
@@ -133,6 +133,8 @@ The API runs at:
 | DELETE | `/expenses/<expense_id>` | Delete an expense |
 
 All expense endpoints require authentication. Users can only access and manage their own expenses.
+
+Run the following curl commands from the project root in a separate terminal while the Flask server is running;
 
 ## Example Requests
 
@@ -221,24 +223,35 @@ curl -i http://127.0.0.1:5555/expenses
 
 Unauthenticated requests should return `401 Unauthorized`.
 
-## Pagination
+### Pagination
 
-The expense listing endpoint supports pagination through query parameters.
+The expenses endpoint supports pagination using `page` and `per_page` query parameters.
 
-Example:
+- Default page: `1`
+- Default records per page: `10`
+- Maximum records per page: `100`
 
-```text
-GET /expenses?page=1&per_page=10
+**Example request:**
+
+```bash
+curl -i -b cookies.txt \
+"http://127.0.0.1:5555/expenses?page=1&per_page=10"
 ```
 
-- `page`: Page number (default: 1).
-- `per_page`: Number of records per page (default: 10, maximum: 100).
+**Request the next page:**
 
-The response includes expense records and pagination metadata.
+```bash
+curl -i -b cookies.txt \
+"http://127.0.0.1:5555/expenses?page=2&per_page=10"
+```
+
+The response includes the expense records and pagination metadata, including the current page, page size, total expenses, total pages, and navigation indicators (`has_next` and `has_previous`).
+
+A valid login session is required to access this endpoint.
 
 ## Sample Seed Account
 
-The seed script creates the following development account:
+The seed script creates a development account and three sample expenses for testing the API.
 
 | Field | Value |
 |---|---|
@@ -246,7 +259,86 @@ The seed script creates the following development account:
 | Email | `felix@moringa.com` |
 | Password | `FelixPass123` |
 
-These credentials are for development and testing only.
+These credentials are for testing only.
+
+### Test the Sample Account
+
+**1. Log in and save the session cookie:**
+
+```bash
+curl -i -c cookies.txt -X POST http://127.0.0.1:5555/login \
+-H "Content-Type: application/json" \
+-d '{
+    "username": "felix_user",
+    "password": "FelixPass123"
+}'
+```
+
+**2. Retrieve the seeded expenses:**
+
+```bash
+curl -i -b cookies.txt http://127.0.0.1:5555/expenses
+```
+
+The response should contain the three sample expenses:
+
+- Office Supplies
+- Transport
+- Internet
+
+**3. Test pagination:**
+
+```bash
+curl -i -b cookies.txt \
+"http://127.0.0.1:5555/expenses?page=1&per_page=10"
+```
+
+### Test User Data Isolation
+
+Create a second account and test that it cannot access another user's expenses.
+
+**1. Register a second user:**
+
+```bash
+curl -i -X POST http://127.0.0.1:5555/signup \
+-H "Content-Type: application/json" \
+-d '{
+    "username": "ownership_test",
+    "email": "ownership_test@moringa.com",
+    "password": "TestPass123"
+}'
+```
+
+**2. Log in and save a separate session:**
+
+```bash
+curl -i -c ownership_cookies.txt -X POST http://127.0.0.1:5555/login \
+-H "Content-Type: application/json" \
+-d '{
+    "username": "ownership_test",
+    "password": "TestPass123"
+}'
+```
+
+**3. Retrieve expenses using the second user's session:**
+
+```bash
+curl -i -b ownership_cookies.txt \
+http://127.0.0.1:5555/expenses
+```
+
+The response should contain an empty expenses list because the second user has no expenses.
+
+**4. Attempt to access another user's expense directly:**
+
+```bash
+curl -i -b ownership_cookies.txt \
+http://127.0.0.1:5555/expenses/2
+```
+
+The expected response is `404 NOT FOUND`.
+
+These credentials are for testing only.
 
 ## Security
 

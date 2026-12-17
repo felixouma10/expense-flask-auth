@@ -21,4 +21,5 @@ venv/
 
 # Session testing files
 cookies.txt
-sam-cookies.txt
+*-cookies.txt
+*_cookies.txt

@@ -136,46 +136,90 @@ All expense endpoints require authentication. Users can only access and manage t
 
 ## Example Requests
 
-### Register a user
+All requests use `http://127.0.0.1:5555`.
 
-**POST** `/signup`
+### 1. Register a user
 
-```json
-{
+```bash
+curl -i -X POST http://127.0.0.1:5555/signup \
+-H "Content-Type: application/json" \
+-d '{
   "username": "ben",
   "email": "ben@moringa.com",
   "password": "SolosecurePass123"
-}
+}'
 ```
 
-### Login
+### 2. Login
 
-**POST** `/login`
-
-```json
-{
-  "username": "victor",
-  "password": "MaestrosecurePass123"
-}
+```bash
+curl -i -c cookies.txt -X POST http://127.0.0.1:5555/login \
+-H "Content-Type: application/json" \
+-d '{
+  "username": "ben",
+  "password": "SolosecurePass123"
+}'
 ```
 
-Successful login creates a session cookie that must be included in subsequent protected requests.
+The `-c cookies.txt` option saves the session cookie for subsequent authenticated requests.
 
-### Create an expense
+### 3. Retrieve the authenticated user
 
-**POST** `/expenses`
+```bash
+curl -i -b cookies.txt http://127.0.0.1:5555/me
+```
 
-```json
-{
+### 4. Create an expense
+
+```bash
+curl -i -b cookies.txt -X POST http://127.0.0.1:5555/expenses \
+-H "Content-Type: application/json" \
+-d '{
   "title": "Office Supplies",
   "description": "Stationery and office materials",
   "amount": "1200.00",
   "category": "Office",
   "expense_date": "2026-12-14"
-}
+}'
 ```
 
-The authenticated user's ID is assigned automatically.
+### 5. Retrieve expenses
+
+```bash
+curl -i -b cookies.txt http://127.0.0.1:5555/expenses
+```
+
+### 6. Update an expense
+
+Replace `1` with the actual expense ID.
+
+```bash
+curl -i -b cookies.txt -X PATCH http://127.0.0.1:5555/expenses/1 \
+-H "Content-Type: application/json" \
+-d '{
+  "amount": "1500.00"
+}'
+```
+
+### 7. Delete an expense
+
+```bash
+curl -i -b cookies.txt -X DELETE http://127.0.0.1:5555/expenses/1
+```
+
+### 8. Logout
+
+```bash
+curl -i -b cookies.txt -X DELETE http://127.0.0.1:5555/logout
+```
+
+### 9. Test unauthorized access
+
+```bash
+curl -i http://127.0.0.1:5555/expenses
+```
+
+Unauthenticated requests should return `401 Unauthorized`.
 
 ## Pagination
 
